@@ -31,7 +31,16 @@ const navigationTrackerService = {
         // The server refused developer mode for this user (?debug=1 without "Developer
         // Mode Allowed"): show the forbidden page once the web client is up.
         if (session.jin_debug_denied) {
-            env.bus.addEventListener("WEB_CLIENT_READY", () => {
+            // WEB_CLIENT_READY fires while the first screen is still loading (webclient.js
+            // does not await loadRouterState), which would replace this page: wait until
+            // the first screen is displayed, then show the page once.
+            let shown = false;
+            const show = () => {
+                if (shown) {
+                    return;
+                }
+                shown = true;
+                env.bus.removeEventListener("ACTION_MANAGER:UI-UPDATED", show);
                 action.doAction(
                     {
                         type: "ir.actions.client",
@@ -41,7 +50,8 @@ const navigationTrackerService = {
                     },
                     { clearBreadcrumbs: true }
                 );
-            });
+            };
+            env.bus.addEventListener("ACTION_MANAGER:UI-UPDATED", show);
         }
         for (const name of ["doAction", "switchView", "loadState"]) {
             const original = action[name];
