@@ -18,6 +18,8 @@ import { UncaughtPromiseError } from "@web/core/errors/error_service";
 import { session } from "@web/session";
 
 const ACCESS_ERRORS = new Set(["odoo.exceptions.AccessError"]);
+// message of the AccessError raised by controllers/action.py for an app not ticked
+const APP_DENIED = "You are not allowed to open this app.";
 const NAVIGATION_WINDOW_MS = 5000;
 const tracker = { last: Date.now() };
 
@@ -74,6 +76,17 @@ function forbiddenPageHandler(env, error, originalError) {
         return false;
     }
     const action = env.services.action;
+    const serverMessage = (originalError.data && originalError.data.message) || "";
+    if (serverMessage.startsWith(APP_DENIED)) {
+        // Apps Access: an app the user is not ticked for -> back to the App page
+        // (home screen, showing only the apps they may use) with a short notice
+        if (error.unhandledRejectionEvent) {
+            error.unhandledRejectionEvent.preventDefault();
+        }
+        env.services.notification.add("You don't have access to that app.", { type: "warning" });
+        action.doAction("menu", { clearBreadcrumbs: true }).catch(() => window.location.assign("/web"));
+        return true;
+    }
     const nothingShown = !action.currentController;
     const justNavigated = Date.now() - tracker.last < NAVIGATION_WINDOW_MS;
     if (!nothingShown && !justNavigated) {
