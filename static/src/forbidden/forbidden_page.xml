@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="Jinasena_Access_Rights.ForbiddenPage">
+        <div class="o_action o_jin_forbidden">
+            <div class="o_jin_forbidden_card">
+                <svg class="o_jin_forbidden_art" viewBox="0 0 160 160" aria-hidden="true">
+                    <circle cx="80" cy="80" r="76" class="o_jin_ring"/>
+                    <path d="M80 26 L124 42 V78 C124 106 105 126 80 136 C55 126 36 106 36 78 V42 Z" class="o_jin_shield"/>
+                    <rect x="60" y="76" width="40" height="32" rx="6" class="o_jin_lock"/>
+                    <path d="M67 76 V66 C67 58.8 72.8 53 80 53 C87.2 53 93 58.8 93 66 V76" class="o_jin_shackle"/>
+                    <circle cx="80" cy="90" r="4.5" class="o_jin_keyhole"/>
+                    <rect x="78" y="92" width="4" height="9" rx="2" class="o_jin_keyhole"/>
+                </svg>
+                <div class="o_jin_forbidden_code">403</div>
+                <h1 class="o_jin_forbidden_title">You came to a forbidden page</h1>
+                <p class="o_jin_forbidden_text">
+                    You don't have access to this page. If you think you should, please ask your
+                    system administrator to give you the right access.
+                </p>
+                <button type="button" class="btn btn-primary btn-lg o_jin_forbidden_btn" t-on-click="goToApps">
+                    <i class="fa fa-th me-2"/>Go to Apps
+                </button>
+                <details t-if="message" class="o_jin_forbidden_details">
+                    <summary>Details</summary>
+                    <pre t-esc="message"/>
+                </details>
+                <div class="o_jin_forbidden_brand">Jinasena (Pvt) Limited</div>
+            </div>
+        </div>
+    </t>
+</templates>
