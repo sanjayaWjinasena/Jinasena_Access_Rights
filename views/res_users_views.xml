@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <!-- Apps Access tab on the user form: one tick per app (home-screen tile). -->
+  <record id="view_users_form_apps_access" model="ir.ui.view">
+    <field name="name">res.users.form.jinasena.apps.access</field>
+    <field name="model">res.users</field>
+    <field name="inherit_id" ref="base.view_users_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//notebook" position="inside">
+        <page string="Apps Access" name="jin_apps_access" groups="base.group_erp_manager">
+          <div class="alert alert-info mb-3" role="status">
+            Tick the apps this user may open. Apps that are not ticked are hidden from the
+            home screen and menus, and opening their screens shows the forbidden page.
+            Users with Administration / Settings always see every app.
+          </div>
+          <field name="jin_app_ids" widget="many2many_checkboxes"/>
+        </page>
+      </xpath>
+    </field>
+  </record>
+</odoo>
