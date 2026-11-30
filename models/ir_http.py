@@ -2,7 +2,7 @@
 
 import logging
 
-from odoo import models
+from odoo import SUPERUSER_ID, api, models
 from odoo.http import request
 
 _logger = logging.getLogger(__name__)
@@ -21,18 +21,18 @@ class IrHttp(models.AbstractModel):
         URL, so a debug flag set earlier (e.g. on the login page) does not survive the
         login either.
 
-        Only requests that run as the session's user are checked: routes with
-        auth='none' (assets, some web-client calls) run without a user
-        (request.env.uid is None) even though the session holds one, and must not be
-        touched. The check never breaks a request: on an unexpected error it is logged
-        and developer mode is left as it is."""
+        The user checked is always the session's user, read in its own environment:
+        the main page /web (and assets, some web-client calls) are auth='none' routes
+        that run without a user (request.env.uid is None) although the session holds
+        one, so request.env.user cannot be used there. The check never breaks a
+        request: on an unexpected error it is logged and developer mode is left as is.
+        """
         super()._handle_debug()
         session = request.session
-        uid = request.env.uid if request.env else None
-        if not session.debug or not session.uid or uid != session.uid:
+        if not session.debug or not session.uid or not request.db or not request.env:
             return
         try:
-            if not cls._jin_debug_allowed():
+            if not cls._jin_debug_allowed(session.uid):
                 session.debug = ""
                 # an explicit request (?debug=1 in the URL, or Settings > Activate
                 # the developer mode) is answered once with the forbidden page
@@ -49,11 +49,11 @@ class IrHttp(models.AbstractModel):
         return info
 
     @classmethod
-    def _jin_debug_allowed(cls):
-        user = request.env.user
-        if user._is_superuser():
+    def _jin_debug_allowed(cls, uid):
+        if uid == SUPERUSER_ID:
             return True
-        if not request.env.ref(DEVELOPER_GROUP, raise_if_not_found=False):
+        env = api.Environment(request.env.cr, uid, {})
+        if not env.ref(DEVELOPER_GROUP, raise_if_not_found=False):
             # group not loaded yet (module being installed): do not lock anybody out
             return True
-        return user.has_group(DEVELOPER_GROUP)
+        return env.user.has_group(DEVELOPER_GROUP)
