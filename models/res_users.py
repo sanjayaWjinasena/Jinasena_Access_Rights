@@ -21,6 +21,14 @@ class ResUsers(models.Model):
         "Settings administrators always see every app.",
     )
 
+    def write(self, vals):
+        res = super().write(vals)
+        if "jin_app_ids" in vals:
+            # the menus a user sees are cached per user (ir.ui.menu.load_menus);
+            # Odoo clears that cache only when groups change, not for these ticks
+            self.env.registry.clear_cache()
+        return res
+
     def _jin_sees_all_apps(self):
         self.ensure_one()
         return self._is_superuser() or self.has_group(APP_ADMIN_GROUP)
