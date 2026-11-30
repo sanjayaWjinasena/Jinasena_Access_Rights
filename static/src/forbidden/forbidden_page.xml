@@ -13,7 +13,11 @@
                 </svg>
                 <div class="o_jin_forbidden_code">403</div>
                 <h1 class="o_jin_forbidden_title">You came to a forbidden page</h1>
-                <p class="o_jin_forbidden_text">
+                <p t-if="isDebugRefused" class="o_jin_forbidden_text">
+                    Developer mode is not allowed for your user. If you need it, please ask your
+                    system administrator for the "Developer Mode Allowed" access right.
+                </p>
+                <p t-else="" class="o_jin_forbidden_text">
                     You don't have access to this page. If you think you should, please ask your
                     system administrator to give you the right access.
                 </p>

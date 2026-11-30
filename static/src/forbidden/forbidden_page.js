@@ -15,6 +15,7 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { RPCError } from "@web/core/network/rpc_service";
 import { UncaughtPromiseError } from "@web/core/errors/error_service";
+import { session } from "@web/session";
 
 const ACCESS_ERRORS = new Set(["odoo.exceptions.AccessError"]);
 const NAVIGATION_WINDOW_MS = 5000;
@@ -27,6 +28,21 @@ const navigationTrackerService = {
             tracker.last = Date.now();
         };
         env.bus.addEventListener("ROUTE_CHANGE", mark);
+        // The server refused developer mode for this user (?debug=1 without "Developer
+        // Mode Allowed"): show the forbidden page once the web client is up.
+        if (session.jin_debug_denied) {
+            env.bus.addEventListener("WEB_CLIENT_READY", () => {
+                action.doAction(
+                    {
+                        type: "ir.actions.client",
+                        tag: "jinasena_forbidden_page",
+                        name: "Forbidden page",
+                        params: { reason: "debug" },
+                    },
+                    { clearBreadcrumbs: true }
+                );
+            });
+        }
         for (const name of ["doAction", "switchView", "loadState"]) {
             const original = action[name];
             if (typeof original === "function") {
@@ -83,7 +99,16 @@ export class JinasenaForbiddenPage extends Component {
         return (this.props.action && this.props.action.params && this.props.action.params.message) || "";
     }
 
+    get isDebugRefused() {
+        return Boolean(this.props.action && this.props.action.params && this.props.action.params.reason === "debug");
+    }
+
     async goToApps() {
+        // after a refused ?debug=1 the URL still asks for developer mode: reload without it
+        if (/[?&#]debug=/.test(window.location.href)) {
+            window.location.assign("/web#action=menu");
+            return;
+        }
         try {
             await this.action.doAction("menu", { clearBreadcrumbs: true });
         } catch {

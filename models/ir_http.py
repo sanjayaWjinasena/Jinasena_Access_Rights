@@ -34,8 +34,19 @@ class IrHttp(models.AbstractModel):
         try:
             if not cls._jin_debug_allowed():
                 session.debug = ""
+                # an explicit request (?debug=1 in the URL, or Settings > Activate
+                # the developer mode) is answered once with the forbidden page
+                asked = request.httprequest.args.get("debug")
+                if asked and asked.lower() not in ("0", "false"):
+                    session["jin_debug_denied"] = True
         except Exception:
             _logger.exception("Jinasena_Access_Rights: developer-mode check failed")
+
+    def session_info(self):
+        """Hand the one-time "developer mode denied" flag to the web client."""
+        info = super().session_info()
+        info["jin_debug_denied"] = bool(request.session.pop("jin_debug_denied", False))
+        return info
 
     @classmethod
     def _jin_debug_allowed(cls):

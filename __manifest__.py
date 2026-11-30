@@ -1,6 +1,6 @@
 {
     "name": "Jinasena : Access Rights",
-    "version": "17.0.1.0.1",
+    "version": "17.0.1.0.2",
     "summary": "Access-right features: forbidden page for links without access, "
     "developer mode only for allowed users.",
     "description": """
