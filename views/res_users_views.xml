@@ -15,6 +15,18 @@
           </div>
           <field name="jin_app_ids" widget="many2many_checkboxes"/>
         </page>
+        <page string="Locations Access" name="jin_locations_access" groups="base.group_erp_manager">
+          <div class="alert alert-info mb-3" role="status">
+            Stock locations this user is assigned to (the same list as "Users (Stock Location)"
+            on each location). With <b>Restricted to Assigned Locations</b> ticked under
+            Access Rights, the user only sees these locations and their sub-locations, with
+            their stock levels, transfers, moves, repair orders and repair tickets. A
+            restricted user with no location sees no stock location. Inventory Administrators
+            and Settings administrators always see everything.
+          </div>
+          <field name="jin_stock_location_ids" widget="many2many_tags"
+                 options="{'no_create': True}" domain="[('usage', '=', 'internal')]"/>
+        </page>
       </xpath>
     </field>
   </record>

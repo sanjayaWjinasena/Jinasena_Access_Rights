@@ -1,8 +1,9 @@
-"""Apps Access: the apps (home-screen tiles) each user may use."""
+"""Apps Access and Locations Access: per-user access settings."""
 
 from odoo import api, fields, models
 
 APP_ADMIN_GROUP = "base.group_system"
+LOCATION_GROUP = "Jinasena_Access_Rights.group_location_restricted"
 
 
 class ResUsers(models.Model):
@@ -21,11 +22,77 @@ class ResUsers(models.Model):
         "Settings administrators always see every app.",
     )
 
+    # Location access: the same table as stock.location "Users (Stock Location)"
+    # (BugFix-Stock / Fix-repair), seen from the user, so locations can be assigned on
+    # the user form as well.
+    jin_stock_location_ids = fields.Many2many(
+        "stock.location",
+        "stock_location_users_stock_location_rel",
+        "user_id",
+        "location_id",
+        string="Assigned Locations",
+        groups="base.group_erp_manager",
+        help="Stock locations this user is assigned to (Users (Stock Location) on the "
+        "location). With 'Restricted to Assigned Locations' the user only sees these "
+        "locations, their sub-locations and their stock data.",
+    )
+    jin_location_restricted = fields.Boolean(
+        compute="_compute_jin_location_access",
+        help="Ticked 'Restricted to Assigned Locations' and neither an Inventory "
+        "Administrator nor a Settings administrator.",
+    )
+    jin_allowed_location_ids = fields.Many2many(
+        "stock.location", compute="_compute_jin_location_access"
+    )
+    jin_allowed_warehouse_ids = fields.Many2many(
+        "stock.warehouse", compute="_compute_jin_location_access"
+    )
+
+    def _compute_jin_location_access(self):
+        """Used by the record rules of security/location_rules.xml. Plain SQL on
+        purpose: reading stock.location through the ORM would apply those rules."""
+        Location = self.env["stock.location"]
+        Location.flush_model(
+            ["location_id", "parent_path", "warehouse_id", "users_stock_location"]
+        )
+        self.flush_model(["jin_stock_location_ids"])
+        for user in self:
+            restricted = (
+                bool(user.id)
+                and not user._is_superuser()
+                and user.has_group(LOCATION_GROUP)
+                and not user.has_group("stock.group_stock_manager")
+                and not user.has_group(APP_ADMIN_GROUP)
+            )
+            location_ids, warehouse_ids = [], set()
+            if restricted:
+                self.env.cr.execute(
+                    """
+                    SELECT DISTINCT sub.id, sub.warehouse_id
+                      FROM stock_location_users_stock_location_rel rel
+                      JOIN stock_location loc ON loc.id = rel.location_id
+                      JOIN stock_location sub
+                        ON sub.parent_path LIKE loc.parent_path || '%%'
+                     WHERE rel.user_id = %s
+                    """,
+                    [user.id],
+                )
+                for location_id, warehouse_id in self.env.cr.fetchall():
+                    location_ids.append(location_id)
+                    if warehouse_id:
+                        warehouse_ids.add(warehouse_id)
+            user.jin_location_restricted = restricted
+            user.jin_allowed_location_ids = Location.browse(location_ids)
+            user.jin_allowed_warehouse_ids = self.env["stock.warehouse"].browse(
+                list(warehouse_ids)
+            )
+
     def write(self, vals):
         res = super().write(vals)
-        if "jin_app_ids" in vals:
-            # the menus a user sees are cached per user (ir.ui.menu.load_menus);
-            # Odoo clears that cache only when groups change, not for these ticks
+        if "jin_app_ids" in vals or "jin_stock_location_ids" in vals:
+            # the menus a user sees (ir.ui.menu.load_menus) and the record rules
+            # (ir.rule._compute_domain) are cached per user; Odoo clears those caches
+            # only when groups change, not for these fields
             self.env.registry.clear_cache()
         return res
 

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <!-- Location access ("Restricted to Assigned Locations").
+
+       Global rules (no groups): Odoo ORs the group rules of all a user's groups, and
+       stock / helpdesk / bi_warehouse_restrictions already give broad group rules, so a
+       group rule here would restrict nothing. Each rule is therefore global and only
+       narrows for users with user.jin_location_restricted (ticked and not an Inventory
+       Administrator / Settings admin); everyone else gets (1 = 1).
+
+       user.jin_allowed_location_ids: locations whose "Users (Stock Location)" contains
+       the user, with all their sub-locations. user.jin_allowed_warehouse_ids: their
+       warehouses. Both are computed in SQL (res_users.py), so evaluating a rule never
+       reads stock.location through these same rules.
+
+       Only internal locations are restricted: Vendors, Customers, virtual (inventory
+       adjustment, scrap) and transit / Intransit locations stay available. -->
+
+  <record id="rule_location_restricted_location" model="ir.rule">
+    <field name="name">Jinasena: assigned locations only (locations)</field>
+    <field name="model_id" ref="stock.model_stock_location"/>
+    <field name="domain_force">[(1, '=', 1)] if not user.jin_location_restricted else ['|', ('usage', '!=', 'internal'), ('id', 'in', user.jin_allowed_location_ids.ids)]</field>
+  </record>
+
+  <record id="rule_location_restricted_warehouse" model="ir.rule">
+    <field name="name">Jinasena: assigned locations only (warehouses)</field>
+    <field name="model_id" ref="stock.model_stock_warehouse"/>
+    <field name="domain_force">[(1, '=', 1)] if not user.jin_location_restricted else [('id', 'in', user.jin_allowed_warehouse_ids.ids)]</field>
+  </record>
+
+  <record id="rule_location_restricted_picking_type" model="ir.rule">
+    <field name="name">Jinasena: assigned locations only (operation types)</field>
+    <field name="model_id" ref="stock.model_stock_picking_type"/>
+    <field name="domain_force">[(1, '=', 1)] if not user.jin_location_restricted else ['|', ('warehouse_id', '=', False), ('warehouse_id', 'in', user.jin_allowed_warehouse_ids.ids)]</field>
+  </record>
+
+  <!-- stock levels: their locations, plus transit stock (Intransit) of their warehouses -->
+  <record id="rule_location_restricted_quant" model="ir.rule">
+    <field name="name">Jinasena: assigned locations only (stock levels)</field>
+    <field name="model_id" ref="stock.model_stock_quant"/>
+    <field name="domain_force">[(1, '=', 1)] if not user.jin_location_restricted else ['|', ('location_id', 'in', user.jin_allowed_location_ids.ids), '&amp;', ('location_id.usage', '=', 'transit'), ('location_id.warehouse_id', 'in', user.jin_allowed_warehouse_ids.ids)]</field>
+  </record>
+
+  <!-- transfers / moves / move lines: from or to one of their locations, or a transit
+       leg run by one of their warehouses (Internal Transfer Request: Source Intransit ->
+       Destination Intransit) -->
+  <record id="rule_location_restricted_picking" model="ir.rule">
+    <field name="name">Jinasena: assigned locations only (transfers)</field>
+    <field name="model_id" ref="stock.model_stock_picking"/>
+    <field name="domain_force">[(1, '=', 1)] if not user.jin_location_restricted else ['|', '|', ('location_id', 'in', user.jin_allowed_location_ids.ids), ('location_dest_id', 'in', user.jin_allowed_location_ids.ids), '&amp;', ('location_id.usage', '=', 'transit'), ('picking_type_id.warehouse_id', 'in', user.jin_allowed_warehouse_ids.ids)]</field>
+  </record>
+
+  <record id="rule_location_restricted_move" model="ir.rule">
+    <field name="name">Jinasena: assigned locations only (stock moves)</field>
+    <field name="model_id" ref="stock.model_stock_move"/>
+    <field name="domain_force">[(1, '=', 1)] if not user.jin_location_restricted else ['|', '|', ('location_id', 'in', user.jin_allowed_location_ids.ids), ('location_dest_id', 'in', user.jin_allowed_location_ids.ids), '&amp;', ('location_id.usage', '=', 'transit'), ('picking_type_id.warehouse_id', 'in', user.jin_allowed_warehouse_ids.ids)]</field>
+  </record>
+
+  <record id="rule_location_restricted_move_line" model="ir.rule">
+    <field name="name">Jinasena: assigned locations only (moves history)</field>
+    <field name="model_id" ref="stock.model_stock_move_line"/>
+    <field name="domain_force">[(1, '=', 1)] if not user.jin_location_restricted else ['|', '|', ('location_id', 'in', user.jin_allowed_location_ids.ids), ('location_dest_id', 'in', user.jin_allowed_location_ids.ids), '&amp;', ('location_id.usage', '=', 'transit'), ('move_id.picking_type_id.warehouse_id', 'in', user.jin_allowed_warehouse_ids.ids)]</field>
+  </record>
+
+  <!-- repairs -->
+  <record id="rule_location_restricted_repair_order" model="ir.rule">
+    <field name="name">Jinasena: assigned locations only (repair orders)</field>
+    <field name="model_id" ref="repair.model_repair_order"/>
+    <field name="domain_force">[(1, '=', 1)] if not user.jin_location_restricted else ['|', ('location_id', 'in', user.jin_allowed_location_ids.ids), ('picking_type_id.warehouse_id', 'in', user.jin_allowed_warehouse_ids.ids)]</field>
+  </record>
+
+  <!-- repair tickets: by Return Receipt Location; tickets without one stay visible
+       (non-repair tickets, and new tickets before a location is chosen) -->
+  <record id="rule_location_restricted_helpdesk_ticket" model="ir.rule">
+    <field name="name">Jinasena: assigned locations only (repair tickets)</field>
+    <field name="model_id" ref="helpdesk.model_helpdesk_ticket"/>
+    <field name="domain_force">[(1, '=', 1)] if not user.jin_location_restricted else ['|', ('return_receipt_location', '=', False), ('return_receipt_location', 'in', user.jin_allowed_location_ids.ids)]</field>
+  </record>
+</odoo>

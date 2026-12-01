@@ -15,6 +15,31 @@ Odoo's access-error dialog over a blank screen.
 - Access errors raised by buttons in the middle of work keep Odoo's normal dialog, which says what
   is missing.
 
+## Locations Access
+
+Tick **Restricted to Assigned Locations** (Settings > Users > Access Rights > Jinasena
+Access Rights) on a user to limit them to the stock locations assigned to them:
+*Users (Stock Location)* on the location, or the **Locations Access** tab on the user
+form (the same list).
+
+| Restricted user sees | |
+|---|---|
+| Locations (every dropdown and list) | assigned locations and their sub-locations; Vendors, Customers, virtual and transit (Intransit) locations stay available |
+| Warehouses, operation types | the warehouses of their locations (operation types without a warehouse stay available) |
+| Stock levels | their locations, plus transit stock of their warehouses |
+| Transfers, stock moves, moves history | from or to one of their locations, or a transit leg of their warehouse (Internal Transfer Request) |
+| Repair orders | location or operation type in their locations / warehouses |
+| Repair tickets | Return Receipt Location is one of theirs, or not set yet |
+
+- No location assigned = no stock location at all.
+- Inventory Administrators and Settings administrators are never restricted, ticked or not.
+- Changes (ticking, assigning a location) apply at once: the cached record rules are cleared.
+- Built as global record rules that only narrow for ticked users (`security/location_rules.xml`):
+  Odoo ORs group rules, so a group rule could not restrict users who also have the broad
+  stock / helpdesk group rules.
+- Server flows that run as administrator (Internal Transfer Requests, Fix-repair) are not
+  affected.
+
 ## Developer mode only for allowed users
 
 `?debug=1` is honoured only for users in **Jinasena Access Rights / Developer Mode Allowed**
