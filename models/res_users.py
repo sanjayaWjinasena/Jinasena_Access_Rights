@@ -48,43 +48,54 @@ class ResUsers(models.Model):
         "stock.warehouse", compute="_compute_jin_location_access"
     )
 
-    def _compute_jin_location_access(self):
-        """Used by the record rules of security/location_rules.xml. Plain SQL on
-        purpose: reading stock.location through the ORM would apply those rules."""
-        Location = self.env["stock.location"]
-        Location.flush_model(
+    def _jin_is_location_admin(self):
+        """Inventory Administrators and Settings administrators: never restricted."""
+        self.ensure_one()
+        return (
+            self._is_superuser()
+            or self.has_group("stock.group_stock_manager")
+            or self.has_group(APP_ADMIN_GROUP)
+        )
+
+    def _jin_assigned_locations(self):
+        """(location ids, warehouse ids) assigned to this user: the locations whose
+        "Users (Stock Location)" contains the user, with all their sub-locations, and
+        their warehouses. Plain SQL on purpose: reading stock.location through the ORM
+        would apply the record rules of security/location_rules.xml (which use this)."""
+        self.ensure_one()
+        self.env["stock.location"].flush_model(
             ["location_id", "parent_path", "warehouse_id", "users_stock_location"]
         )
         self.flush_model(["jin_stock_location_ids"])
+        self.env.cr.execute(
+            """
+            SELECT DISTINCT sub.id, sub.warehouse_id
+              FROM stock_location_users_stock_location_rel rel
+              JOIN stock_location loc ON loc.id = rel.location_id
+              JOIN stock_location sub ON sub.parent_path LIKE loc.parent_path || '%%'
+             WHERE rel.user_id = %s
+            """,
+            [self.id],
+        )
+        rows = self.env.cr.fetchall()
+        return [r[0] for r in rows], sorted({r[1] for r in rows if r[1]})
+
+    def _compute_jin_location_access(self):
+        """Used by the record rules of security/location_rules.xml."""
+        Location = self.env["stock.location"]
         for user in self:
             restricted = (
                 bool(user.id)
-                and not user._is_superuser()
                 and user.has_group(LOCATION_GROUP)
-                and not user.has_group("stock.group_stock_manager")
-                and not user.has_group(APP_ADMIN_GROUP)
+                and not user._jin_is_location_admin()
             )
-            location_ids, warehouse_ids = [], set()
-            if restricted:
-                self.env.cr.execute(
-                    """
-                    SELECT DISTINCT sub.id, sub.warehouse_id
-                      FROM stock_location_users_stock_location_rel rel
-                      JOIN stock_location loc ON loc.id = rel.location_id
-                      JOIN stock_location sub
-                        ON sub.parent_path LIKE loc.parent_path || '%%'
-                     WHERE rel.user_id = %s
-                    """,
-                    [user.id],
-                )
-                for location_id, warehouse_id in self.env.cr.fetchall():
-                    location_ids.append(location_id)
-                    if warehouse_id:
-                        warehouse_ids.add(warehouse_id)
+            location_ids, warehouse_ids = (
+                user._jin_assigned_locations() if restricted else ([], [])
+            )
             user.jin_location_restricted = restricted
             user.jin_allowed_location_ids = Location.browse(location_ids)
             user.jin_allowed_warehouse_ids = self.env["stock.warehouse"].browse(
-                list(warehouse_ids)
+                warehouse_ids
             )
 
     def write(self, vals):

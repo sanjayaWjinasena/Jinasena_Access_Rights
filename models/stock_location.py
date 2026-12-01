@@ -29,3 +29,20 @@ class StockLocation(models.Model):
         res = super().unlink()
         self.env.registry.clear_cache()
         return res
+
+    @api.model
+    def name_search(self, name="", args=None, operator="ilike", limit=100):
+        """Context key ``jin_any_internal_location``: list every internal location,
+        whatever the user's Locations Access (e.g. Source Location of an Internal
+        Transfer Request: stock may be requested from any warehouse). Returns names
+        only; the records themselves stay restricted."""
+        if self.env.context.get("jin_any_internal_location") and not self.env.su:
+            # sudo skips the multi-company rule too: keep the user's companies
+            domain = list(args or []) + [
+                ("usage", "=", "internal"),
+                ("company_id", "in", self.env.companies.ids + [False]),
+            ]
+            return super(StockLocation, self.sudo()).name_search(
+                name, domain, operator, limit
+            )
+        return super().name_search(name, args, operator, limit)
