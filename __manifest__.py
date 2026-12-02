@@ -1,6 +1,6 @@
 {
     "name": "Jinasena : Access Rights",
-    "version": "17.0.1.2.1",
+    "version": "17.0.1.3.0",
     "summary": "Access-right features: forbidden page, apps access, locations access, "
     "developer mode only for allowed users.",
     "description": """
@@ -20,6 +20,14 @@ Jinasena access-right features (more to follow):
   and repair tickets of other locations are hidden. Vendors, Customers, virtual and
   transit (Intransit) locations stay available. Inventory and Settings administrators
   are never restricted.
+* Location policy for those users: documents that send items take the sending
+  location / warehouse from their assigned locations (sales, deliveries, internal
+  transfers, manufacturing components and finished goods, unbuild, scrap, repair
+  orders); documents that request or receive items take the requesting / receiving
+  one the same way (Internal Transfer Requests, receipts, returns, material and
+  purchase requests, purchase orders and agreements, purchase approvals, replenish,
+  repair tickets). Pre-filled, limited and refused otherwise; moves between
+  warehouses only through Internal Transfer Requests.
 * Developer mode (?debug=1) only for users in "Developer Mode Allowed"; for anyone
   else it is switched off on every request. Debug mode never grants data access by
   itself, but it shows technical menus, fields and tools.

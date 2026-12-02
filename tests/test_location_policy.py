@@ -1,0 +1,106 @@
+from odoo.exceptions import ValidationError
+from odoo.tests import TransactionCase, tagged
+
+
+@tagged("post_install", "-at_install")
+class TestLocationPolicy(TransactionCase):
+    """Sending / requesting documents of users restricted to their locations."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        company = cls.env.company
+        Warehouse = cls.env["stock.warehouse"]
+        cls.wh_a = Warehouse.create({"name": "LP Test A", "code": "LPA"})
+        cls.wh_b = Warehouse.create({"name": "LP Test B", "code": "LPB"})
+        cls.shelf_a = cls.env["stock.location"].create(
+            {"name": "LP Shelf", "location_id": cls.wh_a.lot_stock_id.id}
+        )
+        cls.vendors = cls.env.ref("stock.stock_location_suppliers")
+        cls.partner = cls.env["res.partner"].create({"name": "LP Customer"})
+        Users = cls.env["res.users"].with_context(no_reset_password=True)
+
+        def user(login, groups):
+            return Users.create(
+                {
+                    "name": login,
+                    "login": login,
+                    "company_id": company.id,
+                    "company_ids": [(6, 0, company.ids)],
+                    "groups_id": [(6, 0, [cls.env.ref(g).id for g in groups])],
+                }
+            )
+
+        cls.user_a = user(
+            "lp_user_a",
+            [
+                "stock.group_stock_user",
+                "sales_team.group_sale_salesman",
+                "Jinasena_Access_Rights.group_location_restricted",
+            ],
+        )
+        cls.user_a.jin_stock_location_ids = cls.wh_a.lot_stock_id
+        cls.free_user = user("lp_free", ["stock.group_stock_user"])
+
+    def _transfer(self, user, src, dest, picking_type):
+        return (
+            self.env["stock.picking"]
+            .with_user(user)
+            .create(
+                {
+                    "picking_type_id": picking_type.id,
+                    "location_id": src.id,
+                    "location_dest_id": dest.id,
+                }
+            )
+        )
+
+    def test_internal_transfer_to_another_warehouse_is_refused(self):
+        with self.assertRaises(ValidationError):
+            self._transfer(
+                self.user_a,
+                self.wh_a.lot_stock_id,
+                self.wh_b.lot_stock_id,
+                self.wh_a.int_type_id,
+            )
+        # within the own locations (and their sub-locations) it is fine
+        picking = self._transfer(
+            self.user_a, self.wh_a.lot_stock_id, self.shelf_a, self.wh_a.int_type_id
+        )
+        self.assertEqual(picking.sudo().location_dest_id, self.shelf_a)
+
+    def test_receipt_from_vendor_is_accepted(self):
+        picking = self._transfer(
+            self.user_a, self.vendors, self.wh_a.lot_stock_id, self.wh_a.in_type_id
+        )
+        self.assertEqual(picking.sudo().location_id, self.vendors)
+        with self.assertRaises(ValidationError):  # receiving into another warehouse
+            self._transfer(
+                self.user_a, self.vendors, self.wh_b.lot_stock_id, self.wh_b.in_type_id
+            )
+
+    def test_defaults_come_from_the_assigned_location(self):
+        values = (
+            self.env["stock.scrap"].with_user(self.user_a).default_get(["location_id"])
+        )
+        self.assertEqual(values.get("location_id"), self.wh_a.lot_stock_id.id)
+
+    def test_sale_order_warehouse_is_corrected(self):
+        # the user's own Default Warehouse points elsewhere: the order still gets theirs
+        self.user_a.with_company(self.env.company).property_warehouse_id = self.wh_b
+        order = (
+            self.env["sale.order"]
+            .with_user(self.user_a)
+            .create({"partner_id": self.partner.id})
+        )
+        self.assertEqual(order.sudo().warehouse_id, self.wh_a)
+
+    def test_unrestricted_users_are_not_checked(self):
+        picking = self._transfer(
+            self.free_user,
+            self.wh_a.lot_stock_id,
+            self.wh_b.lot_stock_id,
+            self.wh_a.int_type_id,
+        )
+        self.assertEqual(picking.location_dest_id, self.wh_b.lot_stock_id)
