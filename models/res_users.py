@@ -37,13 +37,13 @@ class ResUsers(models.Model):
         "the user only sees these locations and their sub-locations, with their stock "
         "levels, transfers, moves, repair orders and repair tickets; a restricted user "
         "with no location sees no stock location. Users of a warehouse (assigned to "
-        "one of its locations) may act on its Internal Transfer Requests. Inventory "
-        "and Settings administrators always see everything.",
+        "one of its locations) may act on its Internal Transfer Requests. The tick "
+        "limits where the user works, whatever their role (Inventory or Settings "
+        "administrators included); users not ticked see everything.",
     )
     jin_location_restricted = fields.Boolean(
         compute="_compute_jin_location_access",
-        help="Ticked 'Restricted to Assigned Locations' and neither an Inventory "
-        "Administrator nor a Settings administrator.",
+        help="Ticked 'Restricted to Assigned Locations' (whatever the user's role).",
     )
     jin_allowed_location_ids = fields.Many2many(
         "stock.location", compute="_compute_jin_location_access"
@@ -52,14 +52,17 @@ class ResUsers(models.Model):
         "stock.warehouse", compute="_compute_jin_location_access"
     )
 
-    def _jin_is_location_admin(self):
-        """Inventory Administrators and Settings administrators: never restricted."""
+    def _jin_location_unrestricted(self):
+        """Not limited to assigned locations: not ticked "Restricted to Assigned
+        Locations", or the superuser (OdooBot). The tick is about *where* the user
+        works and applies whatever their role: Odoo's groups (Inventory / Settings
+        Administrator, ...) decide *what* they may do."""
         self.ensure_one()
-        return (
-            self._is_superuser()
-            or self.has_group("stock.group_stock_manager")
-            or self.has_group(APP_ADMIN_GROUP)
-        )
+        return self._is_superuser() or not self.has_group(LOCATION_GROUP)
+
+    def _jin_is_location_admin(self):
+        """Old name of _jin_location_unrestricted (kept for callers of that name)."""
+        return self._jin_location_unrestricted()
 
     def _jin_assigned_locations(self):
         """(location ids, warehouse ids) assigned to this user: the locations whose
@@ -88,11 +91,7 @@ class ResUsers(models.Model):
         """Used by the record rules of security/location_rules.xml."""
         Location = self.env["stock.location"]
         for user in self:
-            restricted = (
-                bool(user.id)
-                and user.has_group(LOCATION_GROUP)
-                and not user._jin_is_location_admin()
-            )
+            restricted = bool(user.id) and not user._jin_location_unrestricted()
             location_ids, warehouse_ids = (
                 user._jin_assigned_locations() if restricted else ([], [])
             )
@@ -144,8 +143,17 @@ class ResUsers(models.Model):
         group = self.env.ref(LOCATION_GROUP, raise_if_not_found=False)
         if block is None or not group:
             return
-        tick = arch.find(f".//field[@name='in_group_{group.id}']")
-        if tick is None or tick.getparent().tag != "group":
+        # the visible tick: Odoo also adds a hidden copy of every group field at the
+        # top of the generated view (so defaults are saved on create)
+        tick = next(
+            (
+                f
+                for f in arch.iterfind(f".//field[@name='in_group_{group.id}']")
+                if f.getparent().tag == "group" and f.get("invisible") != "1"
+            ),
+            None,
+        )
+        if tick is None:
             return
         anchor = tick.getparent()
         while anchor.getnext() is not None and anchor.getnext().tag == "group":

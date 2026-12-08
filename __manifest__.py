@@ -1,6 +1,6 @@
 {
     "name": "Jinasena : Access Rights",
-    "version": "17.0.1.4.1",
+    "version": "17.0.1.5.0",
     "summary": "Access-right features: forbidden page, apps access, locations access, "
     "developer mode only for allowed users.",
     "description": """
@@ -18,8 +18,9 @@ Jinasena access-right features (more to follow):
   Assigned Locations on the user's Access Rights tab) and their sub-locations, everywhere: location,
   warehouse and operation-type dropdowns, stock levels, transfers, moves, repair orders
   and repair tickets of other locations are hidden. Vendors, Customers, virtual and
-  transit (Intransit) locations stay available. Inventory and Settings administrators
-  are never restricted.
+  transit (Intransit) locations stay available. The tick decides whatever the user's
+  role (an Inventory or Settings administrator who is ticked is limited too); users not
+  ticked see everything.
 * Location policy for those users: documents that send items take the sending
   location / warehouse from their assigned locations (sales, deliveries, internal
   transfers, manufacturing components and finished goods, unbuild, scrap, repair

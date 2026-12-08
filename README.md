@@ -32,7 +32,13 @@ Access, on the user's **Access Rights** tab right under that tick): the same lis
 | Repair tickets | Return Receipt Location is one of theirs, or not set yet |
 
 - No location assigned = no stock location at all.
-- Inventory Administrators and Settings administrators are never restricted, ticked or not.
+- The tick decides, whatever the user's role: it limits *where* the user works, Odoo's
+  groups (Inventory / Settings Administrator, ...) decide *what* they may do. An
+  Inventory Administrator who is ticked is limited to their locations; users not ticked
+  see everything. Only the superuser (OdooBot) is never limited.
+- The tick and Assigned Locations are in the Jinasena Access Rights section, which Odoo
+  shows in developer mode (like every checkbox section); Users (Stock Location) on the
+  location is always editable.
 - Changes (ticking, assigning a location) apply at once: the cached record rules are cleared.
 - Built as global record rules that only narrow for ticked users (`security/location_rules.xml`):
   Odoo ORs group rules, so a group rule could not restrict users who also have the broad
