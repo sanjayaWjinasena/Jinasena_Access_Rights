@@ -133,3 +133,20 @@ class TestLocationAccess(TransactionCase):
         # from the location side as well (Users (Stock Location))
         self.wh_a.lot_stock_id.write({"users_stock_location": [(4, self.user_none.id)]})
         self.assertIn(self.wh_a.lot_stock_id, self._internal(self.user_none))
+
+    def test_assigned_locations_under_the_tick(self):
+        """The user form shows Assigned Locations in the Jinasena Access Rights section,
+        right after the "Restricted to Assigned Locations" tick's section."""
+        group = self.env.ref("Jinasena_Access_Rights.group_location_restricted")
+        arch, _view = self.env["res.users"]._get_view(
+            self.env.ref("base.view_users_form").id, "form"
+        )
+        tick = arch.find(f".//field[@name='in_group_{group.id}']")
+        block = arch.find(".//group[@name='jin_locations_access']")
+        self.assertIsNotNone(block)
+        if tick is None:  # no generated group list in this database
+            return
+        node = tick.getparent()
+        while node is not None and node is not block and node.tag == "group":
+            node = node.getnext()
+        self.assertIs(node, block)
