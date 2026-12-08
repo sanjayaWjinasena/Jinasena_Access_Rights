@@ -81,11 +81,15 @@ class TestLocationAccess(TransactionCase):
         self.assertTrue(self.user_none.jin_location_restricted)
         self.assertFalse(self._internal(self.user_none))
 
-    def test_not_ticked_and_managers_are_not_restricted(self):
+    def test_the_tick_decides_not_the_role(self):
+        # not ticked: everything
         self.assertFalse(self.free_user.jin_location_restricted)
-        self.assertFalse(self.manager.jin_location_restricted)
         self.assertIn(self.wh_b.lot_stock_id, self._internal(self.free_user))
-        self.assertIn(self.wh_b.lot_stock_id, self._internal(self.manager))
+        # an Inventory Administrator who is ticked is limited like anyone else
+        self.assertTrue(self.manager.jin_location_restricted)
+        seen = self._internal(self.manager)
+        self.assertIn(self.wh_a.lot_stock_id, seen)
+        self.assertNotIn(self.wh_b.lot_stock_id, seen)
 
     def test_stock_levels_and_warehouses_follow_the_locations(self):
         quants = (
