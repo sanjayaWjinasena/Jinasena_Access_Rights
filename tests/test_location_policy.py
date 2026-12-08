@@ -35,13 +35,13 @@ class TestLocationPolicy(TransactionCase):
         cls.user_a = user(
             "lp_user_a",
             [
-                "stock.group_stock_user",
+                "Jinasena_Access_Rights.group_stock_operator",
                 "sales_team.group_sale_salesman",
                 "Jinasena_Access_Rights.group_location_restricted",
             ],
         )
         cls.user_a.jin_stock_location_ids = cls.wh_a.lot_stock_id
-        cls.free_user = user("lp_free", ["stock.group_stock_user"])
+        cls.free_user = user("lp_free", ["Jinasena_Access_Rights.group_stock_operator"])
 
     def _form(self, model, user):
         """`model` as the user entering it in a form (as web_save / onchange set)."""

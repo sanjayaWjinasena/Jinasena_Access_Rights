@@ -22,7 +22,7 @@ class TestLocationAccess(TransactionCase):
         Quant._update_available_quantity(cls.product, cls.wh_b.lot_stock_id, 7)
 
         restricted = cls.env.ref("Jinasena_Access_Rights.group_location_restricted")
-        stock_user = cls.env.ref("stock.group_stock_user")
+        stock_user = cls.env.ref("Jinasena_Access_Rights.group_stock_operator")
         Users = cls.env["res.users"].with_context(no_reset_password=True)
 
         def user(login, groups):
