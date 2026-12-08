@@ -122,3 +122,33 @@ class ResUsers(models.Model):
         if user._jin_sees_all_apps():
             return None
         return set(user.jin_app_ids.ids)
+
+    @api.model
+    def _get_view(self, view_id=None, view_type="form", **options):
+        arch, view = super()._get_view(view_id, view_type, **options)
+        if view_type == "form":
+            self._jin_place_locations_access(arch)
+        return arch, view
+
+    @api.model
+    def _jin_place_locations_access(self, arch):
+        """Put Assigned Locations right under the "Restricted to Assigned Locations"
+        tick, in the Jinasena Access Rights section of the Access Rights tab.
+
+        The tick is a field of the group list Odoo generates (in_group_<group id>),
+        which a view cannot target by name, so the block that
+        views/res_users_views.xml adds at the end of the tab is moved here, after the
+        last group of that section. When the tick is not in this form, the block
+        stays where the view put it."""
+        block = arch.find(".//group[@name='jin_locations_access']")
+        group = self.env.ref(LOCATION_GROUP, raise_if_not_found=False)
+        if block is None or not group:
+            return
+        tick = arch.find(f".//field[@name='in_group_{group.id}']")
+        if tick is None or tick.getparent().tag != "group":
+            return
+        anchor = tick.getparent()
+        while anchor.getnext() is not None and anchor.getnext().tag == "group":
+            anchor = anchor.getnext()
+        block.attrib.pop("string", None)  # inside the section: no heading of its own
+        anchor.addnext(block)

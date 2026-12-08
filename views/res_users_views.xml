@@ -16,7 +16,8 @@
           <field name="jin_app_ids" widget="many2many_checkboxes"/>
         </page>
       </xpath>
-      <!-- Locations Access: one field, so no tab of its own; on the Access Rights tab with
+      <!-- Locations Access: one field, so no tab of its own. Added at the end of the
+           Access Rights tab; res.users._jin_place_locations_access moves it right under
            the "Restricted to Assigned Locations" tick (the explanation is the field's
            tooltip) -->
       <xpath expr="//page[@name='access_rights']" position="inside">

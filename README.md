@@ -20,7 +20,7 @@ Odoo's access-error dialog over a blank screen.
 Tick **Restricted to Assigned Locations** (Settings > Users > Access Rights > Jinasena
 Access Rights) on a user to limit them to the stock locations assigned to them:
 *Users (Stock Location)* on the location, or **Assigned Locations** (section Locations
-Access, at the bottom of the user's **Access Rights** tab): the same list.
+Access, on the user's **Access Rights** tab right under that tick): the same list.
 
 | Restricted user sees | |
 |---|---|
