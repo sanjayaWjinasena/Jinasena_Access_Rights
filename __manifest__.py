@@ -1,6 +1,6 @@
 {
     "name": "Jinasena : Access Rights",
-    "version": "17.0.1.6.0",
+    "version": "17.0.1.7.0",
     "summary": "Access-right features: forbidden page, apps access, locations access, "
     "developer mode only for allowed users.",
     "description": """
@@ -38,6 +38,9 @@ Jinasena access-right features (more to follow):
   Operator, Sales / User and Manufacturing / User may create procurement groups, so
   confirming sales and manufacturing orders no longer needs Inventory Administrator.
   Kept in code so an upgrade of stock cannot reset them.
+* (i) on the user form: next to each access right on the Access Rights tab (and
+  Assigned Locations / Allowed Apps) an (i) explains in plain words what it gives
+  (models/group_info.py). Odoo's own "?" (debug mode) is unchanged.
 * Developer mode (?debug=1) only for users in "Developer Mode Allowed"; for anyone
   else it is switched off on every request. Debug mode never grants data access by
   itself, but it shows technical menus, fields and tools.
@@ -75,6 +78,7 @@ The group starts empty: tick it on the users who need developer mode
     "assets": {
         "web.assets_backend": [
             "Jinasena_Access_Rights/static/src/forbidden/*",
+            "Jinasena_Access_Rights/static/src/group_info/*",
         ],
     },
     "installable": True,

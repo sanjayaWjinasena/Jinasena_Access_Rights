@@ -2,6 +2,8 @@
 
 from odoo import api, fields, models
 
+from .group_info import FIELD_INFO
+
 APP_ADMIN_GROUP = "base.group_system"
 LOCATION_GROUP = "Jinasena_Access_Rights.group_location_restricted"
 
@@ -121,6 +123,37 @@ class ResUsers(models.Model):
         if user._jin_sees_all_apps():
             return None
         return set(user.jin_app_ids.ids)
+
+    # ---- (i) on the Access Rights tab: what each access right gives, in plain text
+    @api.model
+    def _get_view_field_attributes(self):
+        return super()._get_view_field_attributes() + ["jin_info"]
+
+    @api.model
+    def fields_get(self, allfields=None, attributes=None):
+        res = super().fields_get(allfields, attributes=attributes)
+        if attributes and "jin_info" not in attributes:
+            return res
+        info = self.env["res.groups"].sudo()._jin_group_info()
+        for name, description in res.items():
+            if name.startswith("in_group_"):
+                text = info.get(int(name[9:]))
+            elif name.startswith("sel_groups_"):
+                groups = (
+                    self.env["res.groups"]
+                    .sudo()
+                    .browse([int(gid) for gid in name[11:].split("_")])
+                )
+                text = "\n\n".join(
+                    f"{group.name}: {info[group.id]}"
+                    for group in groups
+                    if group.id in info
+                )
+            else:
+                text = FIELD_INFO.get(name)
+            if text:
+                description["jin_info"] = text
+        return res
 
     @api.model
     def _get_view(self, view_id=None, view_type="form", **options):
