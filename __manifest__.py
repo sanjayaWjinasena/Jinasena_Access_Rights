@@ -1,6 +1,6 @@
 {
     "name": "Jinasena : Access Rights",
-    "version": "17.0.1.3.0",
+    "version": "17.0.1.3.1",
     "summary": "Access-right features: forbidden page, apps access, locations access, "
     "developer mode only for allowed users.",
     "description": """
@@ -14,8 +14,8 @@ Jinasena access-right features (more to follow):
   forbidden page. Settings administrators always see every app. Users start with
   no app ticked.
 * Locations Access: users ticked "Restricted to Assigned Locations" only see the
-  stock locations assigned to them (Users (Stock Location) on the location, or the
-  Locations Access tab on the user form) and their sub-locations, everywhere: location,
+  stock locations assigned to them (Users (Stock Location) on the location, or
+  Assigned Locations on the user's Access Rights tab) and their sub-locations, everywhere: location,
   warehouse and operation-type dropdowns, stock levels, transfers, moves, repair orders
   and repair tickets of other locations are hidden. Vendors, Customers, virtual and
   transit (Intransit) locations stay available. Inventory and Settings administrators
