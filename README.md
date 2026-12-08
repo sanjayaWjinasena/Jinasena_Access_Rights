@@ -40,6 +40,19 @@ Access, at the bottom of the user's **Access Rights** tab): the same list.
 - Server flows that run as administrator (Internal Transfer Requests, Fix-repair) are not
   affected.
 
+### Location policy (what a restricted user may save)
+
+Documents that send items take the sending location / warehouse from the user's
+assigned locations; documents that request or receive items take the requesting /
+receiving one (an Internal Transfer Request is for their own location, from any
+warehouse). Pre-filled on a new form, corrected when Odoo filled another warehouse,
+refused when the user picked one (`models/location_policy.py`, list in `RULES`).
+
+Only what the user enters is checked: a form save (`web_save`, with that form's
+defaults / onchanges) or an import (`load`). Documents that code creates or fills from a
+supporting document (a repair ticket's transfers, the supplying warehouse of a sales
+line, ...) are not checked.
+
 ## Developer mode only for allowed users
 
 `?debug=1` is honoured only for users in **Jinasena Access Rights / Developer Mode Allowed**

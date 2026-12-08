@@ -43,17 +43,21 @@ class TestLocationPolicy(TransactionCase):
         cls.user_a.jin_stock_location_ids = cls.wh_a.lot_stock_id
         cls.free_user = user("lp_free", ["stock.group_stock_user"])
 
-    def _transfer(self, user, src, dest, picking_type):
+    def _form(self, model, user):
+        """`model` as the user entering it in a form (as web_save / onchange set)."""
         return (
-            self.env["stock.picking"]
+            self.env[model]
             .with_user(user)
-            .create(
-                {
-                    "picking_type_id": picking_type.id,
-                    "location_id": src.id,
-                    "location_dest_id": dest.id,
-                }
-            )
+            .with_context(jin_location_policy_model=model)
+        )
+
+    def _transfer(self, user, src, dest, picking_type):
+        return self._form("stock.picking", user).create(
+            {
+                "picking_type_id": picking_type.id,
+                "location_id": src.id,
+                "location_dest_id": dest.id,
+            }
         )
 
     def test_internal_transfer_to_another_warehouse_is_refused(self):
@@ -80,19 +84,40 @@ class TestLocationPolicy(TransactionCase):
                 self.user_a, self.vendors, self.wh_b.lot_stock_id, self.wh_b.in_type_id
             )
 
-    def test_defaults_come_from_the_assigned_location(self):
-        values = (
-            self.env["stock.scrap"].with_user(self.user_a).default_get(["location_id"])
+    def test_form_save_is_checked(self):
+        # web_save (the form's Save) sets the form flag itself
+        vals = {
+            "picking_type_id": self.wh_a.int_type_id.id,
+            "location_id": self.wh_a.lot_stock_id.id,
+            "location_dest_id": self.wh_b.lot_stock_id.id,
+        }
+        with self.assertRaises(ValidationError):
+            self.env["stock.picking"].with_user(self.user_a).web_save(vals, {})
+
+    def test_documents_made_by_code_are_not_checked(self):
+        # e.g. a repair ticket moving the item to the factory: a supporting document
+        picking = (
+            self.env["stock.picking"]
+            .with_user(self.user_a)
+            .create(
+                {
+                    "picking_type_id": self.wh_a.int_type_id.id,
+                    "location_id": self.wh_a.lot_stock_id.id,
+                    "location_dest_id": self.wh_b.lot_stock_id.id,
+                }
+            )
         )
+        self.assertEqual(picking.sudo().location_dest_id, self.wh_b.lot_stock_id)
+
+    def test_defaults_come_from_the_assigned_location(self):
+        values = self._form("stock.scrap", self.user_a).default_get(["location_id"])
         self.assertEqual(values.get("location_id"), self.wh_a.lot_stock_id.id)
 
     def test_sale_order_warehouse_is_corrected(self):
         # the user's own Default Warehouse points elsewhere: the order still gets theirs
         self.user_a.with_company(self.env.company).property_warehouse_id = self.wh_b
-        order = (
-            self.env["sale.order"]
-            .with_user(self.user_a)
-            .create({"partner_id": self.partner.id})
+        order = self._form("sale.order", self.user_a).create(
+            {"partner_id": self.partner.id}
         )
         self.assertEqual(order.sudo().warehouse_id, self.wh_a)
 
