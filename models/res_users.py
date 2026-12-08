@@ -32,9 +32,13 @@ class ResUsers(models.Model):
         "location_id",
         string="Assigned Locations",
         groups="base.group_erp_manager",
-        help="Stock locations this user is assigned to (Users (Stock Location) on the "
-        "location). With 'Restricted to Assigned Locations' the user only sees these "
-        "locations, their sub-locations and their stock data.",
+        help="Stock locations this user is assigned to (the same list as Users (Stock "
+        "Location) on each location). With 'Restricted to Assigned Locations' ticked, "
+        "the user only sees these locations and their sub-locations, with their stock "
+        "levels, transfers, moves, repair orders and repair tickets; a restricted user "
+        "with no location sees no stock location. Users of a warehouse (assigned to "
+        "one of its locations) may act on its Internal Transfer Requests. Inventory "
+        "and Settings administrators always see everything.",
     )
     jin_location_restricted = fields.Boolean(
         compute="_compute_jin_location_access",
