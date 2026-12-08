@@ -59,6 +59,30 @@ defaults / onchanges) or an import (`load`). Documents that code creates or fill
 supporting document (a repair ticket's transfers, the supplying warehouse of a sales
 line, ...) are not checked.
 
+## Inventory roles
+
+Settings > Users > Access Rights > **Inventory** is a dropdown of three roles:
+
+| Role | What the user may do |
+|---|---|
+| Viewer | read transfers, moves, stock levels, lots, scrap, repair orders, ... - change nothing |
+| Operator | the stock work: Odoo's standard Inventory / User rights (transfers, moves, stock levels, scrap, lots, returns, backorders, repair orders, replenishment) |
+| Administrator | Inventory configuration; includes Operator |
+
+- **Why:** on production Odoo's Inventory / User was made read-only by hand (2025-05/06), so
+  everyone doing stock work had to be made Inventory Administrator.
+- **Viewer** is Odoo's `stock.group_stock_user`, renamed. Its access rules stay read-only as
+  production had them (`security/inventory_roles.xml`).
+- **Operator** (`group_stock_operator`) gets the rights those rules have in standard Odoo
+  (`security/ir.model.access.csv`).
+- **Procurement groups:** Operator, Sales / User and Manufacturing / User may create them, so
+  confirming a sales or manufacturing order no longer needs Inventory Administrator. Every
+  other internal user keeps read-only.
+- **Upgrades:** an upgrade of `stock` resets Odoo's own access rules, but it also upgrades
+  this module, which sets them again.
+- **Where, not what:** *Restricted to Assigned Locations* (above) still limits where any of
+  these roles works.
+
 ## Developer mode only for allowed users
 
 `?debug=1` is honoured only for users in **Jinasena Access Rights / Developer Mode Allowed**
