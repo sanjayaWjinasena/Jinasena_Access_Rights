@@ -121,6 +121,40 @@ class TestLocationPolicy(TransactionCase):
         )
         self.assertEqual(order.sudo().warehouse_id, self.wh_a)
 
+    def test_manufacturing_order_gets_the_users_operation_type(self):
+        # Odoo computes the operation type as superuser (BoM's / company's first):
+        # a restricted user gets their own warehouse's Manufacturing type instead
+        for warehouse in self.wh_a | self.wh_b:
+            warehouse.manu_type_id.active = True
+        product = self.env["product.product"].create(
+            {"name": "LP Built", "type": "product"}
+        )
+        bom = self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": product.product_tmpl_id.id,
+                "picking_type_id": self.wh_b.manu_type_id.id,
+            }
+        )
+        production = (
+            self.env["mrp.production"]
+            .with_user(self.user_a)
+            .new({"product_id": product.id, "bom_id": bom.id})
+        )
+        self.assertEqual(production.picking_type_id, self.wh_a.manu_type_id)
+        unrestricted = (
+            self.env["mrp.production"]
+            .with_user(self.free_user)
+            .new({"product_id": product.id, "bom_id": bom.id})
+        )
+        self.assertEqual(unrestricted.picking_type_id, self.wh_b.manu_type_id)
+
+    def test_new_manufacturing_order_starts_from_the_default_warehouse(self):
+        for warehouse in self.wh_a | self.wh_b:
+            warehouse.manu_type_id.active = True
+        self.free_user.with_company(self.env.company).property_warehouse_id = self.wh_b
+        production = self.env["mrp.production"].with_user(self.free_user).new({})
+        self.assertEqual(production.picking_type_id, self.wh_b.manu_type_id)
+
     def test_unrestricted_users_are_not_checked(self):
         picking = self._transfer(
             self.free_user,
