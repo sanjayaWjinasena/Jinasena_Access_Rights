@@ -168,6 +168,33 @@ class TestLocationPolicy(TransactionCase):
         self.assertEqual(production.picking_type_id, self.wh_b.manu_type_id)
         self.assertEqual(production.location_src_id, self.wh_b.lot_stock_id)
 
+    def test_restricted_user_sees_only_products_made_in_their_warehouse(self):
+        for warehouse in self.wh_a | self.wh_b:
+            warehouse.manu_type_id.active = True
+        Product = self.env["product.product"]
+        made_a, made_b, no_bom = (
+            Product.create({"name": name, "type": "product"})
+            for name in ("LP Made A", "LP Made B", "LP No BoM")
+        )
+        for product, warehouse in ((made_a, self.wh_a), (made_b, self.wh_b)):
+            self.env["mrp.bom"].create(
+                {
+                    "product_tmpl_id": product.product_tmpl_id.id,
+                    "picking_type_id": warehouse.manu_type_id.id,
+                }
+            )
+        ours = made_a | made_b | no_bom
+        domain = [("id", "in", ours.ids), ("jin_manufacturable", "=", True)]
+        self.assertEqual(Product.with_user(self.user_a).search(domain), made_a)
+        self.assertEqual(Product.with_user(self.free_user).search(domain), ours)
+
+    def test_restricted_user_new_manufacturing_order_starts_empty(self):
+        values = self._form("mrp.production", self.user_a).default_get(
+            ["picking_type_id", "location_src_id", "location_dest_id"]
+        )
+        self.assertFalse(values.get("picking_type_id"))
+        self.assertFalse(values.get("location_src_id"))
+
     def test_unrestricted_users_are_not_checked(self):
         picking = self._transfer(
             self.free_user,

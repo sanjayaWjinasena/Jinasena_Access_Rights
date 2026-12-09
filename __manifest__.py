@@ -1,6 +1,6 @@
 {
     "name": "Jinasena : Access Rights",
-    "version": "17.0.1.7.3",
+    "version": "17.0.1.7.4",
     "summary": "Access-right features: forbidden page, apps access, locations access, "
     "developer mode only for allowed users.",
     "description": """
@@ -74,6 +74,7 @@ The group starts empty: tick it on the users who need developer mode
         "security/ir.model.access.csv",
         "security/location_rules.xml",
         "views/res_users_views.xml",
+        "views/mrp_production_views.xml",
     ],
     "assets": {
         "web.assets_backend": [

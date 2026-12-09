@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <!-- Product to build: for a user ticked "Restricted to Assigned Locations" only
+       products with a bill of materials of one of their warehouses (or without
+       operation type); everyone else gets Odoo's list (jin_manufacturable is True
+       for every product). Odoo's company and product-type conditions are kept. -->
+  <record id="mrp_production_form_view_jin_product" model="ir.ui.view">
+    <field name="name">mrp.production.form.jinasena.product</field>
+    <field name="model">mrp.production</field>
+    <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='product_id'][@default_focus='1']" position="attributes">
+        <attribute name="domain">(company_id and ['|', ('company_id', '=', False), ('company_id', 'parent_of', [company_id])] or []) + [('type', 'in', ['product', 'consu']), ('jin_manufacturable', '=', True)]</attribute>
+      </xpath>
+    </field>
+  </record>
+</odoo>
