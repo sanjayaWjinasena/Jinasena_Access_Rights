@@ -32,6 +32,27 @@ class MrpProduction(models.Model):
         """A user is entering this MO in the form (onchange / save of the form)."""
         return self.env.context.get(POLICY_CTX) == self._name
 
+    @api.model
+    def default_get(self, fields_list):
+        """No operation type / locations before a product is chosen, also not the
+        assigned-location pre-fill of location_policy for restricted users: they
+        come from the product's BoM."""
+        values = super().default_get(fields_list)
+        if (
+            self._jin_in_form()
+            and not values.get("product_id")
+            and not values.get("bom_id")
+            and not self.env.context.get("default_picking_type_id")
+        ):
+            for name in (
+                "picking_type_id",
+                "location_src_id",
+                "location_dest_id",
+                "finished_product_location",
+            ):
+                values.pop(name, None)
+        return values
+
     @api.depends("company_id", "bom_id")
     def _compute_picking_type_id(self):
         res = super()._compute_picking_type_id()

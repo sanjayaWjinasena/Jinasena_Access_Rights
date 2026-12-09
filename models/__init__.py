@@ -5,3 +5,4 @@ from . import stock_location
 from . import location_policy
 from . import res_groups
 from . import mrp_production
+from . import product_product
