@@ -18,9 +18,9 @@ GROUP_INFO = {
     "Jinasena_Access_Rights.group_location_restricted": "Limits WHERE the user works: only the stock locations in Assigned Locations below (and their sub-locations) - their stock, transfers, moves, repair orders and tickets. Other locations are hidden. Applies whatever the user's role. Not ticked = sees every location.",
     "Jinasena_Access_Rights.group_developer_mode": "May switch on developer mode (?debug=1). For everyone else it is switched off. Gives no extra data access by itself.",
     # ---------------------------------------------------------------- Inventory roles
-    "stock.group_stock_user": "Viewer: can open and read transfers, stock moves, stock levels, lots / serial numbers, scrap and repair orders, but cannot create or change them.",
-    "Jinasena_Access_Rights.group_stock_operator": "Operator: does the stock work - create, validate and return transfers, move stock, scrap, lots / serial numbers, backorders, repair orders, replenishment. Confirms sales and manufacturing orders that create stock moves.",
-    "stock.group_stock_manager": "Administrator: everything an Operator does plus Inventory configuration (warehouses, locations, operation types, routes, rules, settings).",
+    "stock.group_stock_user": "Can open and read transfers, stock moves, stock levels, lots / serial numbers, scrap and repair orders, but cannot create or change them.",
+    "Jinasena_Access_Rights.group_stock_operator": "Does the stock work - create, validate and return transfers, move stock, scrap, lots / serial numbers, backorders, repair orders, replenishment. Confirms sales and manufacturing orders that create stock moves.",
+    "stock.group_stock_manager": "Everything an Operator does plus Inventory configuration (warehouses, locations, operation types, routes, rules, settings).",
     # ---------------------------------------------------------------- Jinasena Approvals
     "BugFix-Approvals.group_jin_po_approvers_po_amount": "Approves purchase orders up to 500,000: the Confirm / Approve buttons on a purchase order (and Approve on a non-inventory PO) need this approver when the amount is 500,000 or less.",
     "BugFix-Approvals.group_jin_po_approvers_po_amount_2": "Approves purchase orders above 500,000: the Confirm / Approve buttons on a purchase order (and Approve on a non-inventory PO) need this approver when the amount is over 500,000.",
