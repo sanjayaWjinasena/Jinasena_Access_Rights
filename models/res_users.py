@@ -139,15 +139,15 @@ class ResUsers(models.Model):
             if name.startswith("in_group_"):
                 text = info.get(int(name[9:]))
             elif name.startswith("sel_groups_"):
-                groups = (
-                    self.env["res.groups"]
-                    .sudo()
-                    .browse([int(gid) for gid in name[11:].split("_")])
-                )
+                # one paragraph per choice, in the dropdown's order
+                choices = description.get("selection") or [
+                    (int(gid), "") for gid in name[11:].split("_")
+                ]
+                groups = self.env["res.groups"].sudo()
                 text = "\n\n".join(
-                    f"{group.name}: {info[group.id]}"
-                    for group in groups
-                    if group.id in info
+                    f"{label or groups.browse(gid).name}: {info[gid]}"
+                    for gid, label in choices
+                    if gid in info
                 )
             else:
                 text = FIELD_INFO.get(name)
