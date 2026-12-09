@@ -148,12 +148,25 @@ class TestLocationPolicy(TransactionCase):
         )
         self.assertEqual(unrestricted.picking_type_id, self.wh_b.manu_type_id)
 
-    def test_new_manufacturing_order_starts_from_the_default_warehouse(self):
+    def test_new_manufacturing_order_starts_empty_then_follows_the_bom(self):
         for warehouse in self.wh_a | self.wh_b:
             warehouse.manu_type_id.active = True
-        self.free_user.with_company(self.env.company).property_warehouse_id = self.wh_b
-        production = self.env["mrp.production"].with_user(self.free_user).new({})
+        product = self.env["product.product"].create(
+            {"name": "LP Built 2", "type": "product"}
+        )
+        self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": product.product_tmpl_id.id,
+                "picking_type_id": self.wh_b.manu_type_id.id,
+            }
+        )
+        form = self._form("mrp.production", self.free_user)
+        production = form.new({})
+        self.assertFalse(production.picking_type_id)
+        self.assertFalse(production.location_src_id)
+        production.product_id = product
         self.assertEqual(production.picking_type_id, self.wh_b.manu_type_id)
+        self.assertEqual(production.location_src_id, self.wh_b.lot_stock_id)
 
     def test_unrestricted_users_are_not_checked(self):
         picking = self._transfer(
