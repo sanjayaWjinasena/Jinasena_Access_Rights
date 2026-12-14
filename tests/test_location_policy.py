@@ -186,7 +186,55 @@ class TestLocationPolicy(TransactionCase):
         ours = made_a | made_b | no_bom
         domain = [("id", "in", ours.ids), ("jin_manufacturable", "=", True)]
         self.assertEqual(Product.with_user(self.user_a).search(domain), made_a)
-        self.assertEqual(Product.with_user(self.free_user).search(domain), ours)
+        self.assertEqual(
+            Product.with_user(self.free_user).search(domain), made_a | made_b
+        )
+
+    def test_only_products_with_a_manufacturing_bom_are_offered(self):
+        Product = self.env["product.product"]
+        made, kit, no_bom = (
+            Product.create({"name": name, "type": "product"})
+            for name in ("LP Made", "LP Kit", "LP Nothing")
+        )
+        attribute = self.env["product.attribute"].create(
+            {
+                "name": "LP Size",
+                "value_ids": [(0, 0, {"name": "S"}), (0, 0, {"name": "L"})],
+            }
+        )
+        template = self.env["product.template"].create(
+            {
+                "name": "LP Variants",
+                "type": "product",
+                "attribute_line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "attribute_id": attribute.id,
+                            "value_ids": [(6, 0, attribute.value_ids.ids)],
+                        },
+                    )
+                ],
+            }
+        )
+        variant_1, variant_2 = template.product_variant_ids
+        Bom = self.env["mrp.bom"]
+        Bom.create({"product_tmpl_id": made.product_tmpl_id.id})
+        Bom.create({"product_tmpl_id": kit.product_tmpl_id.id, "type": "phantom"})
+        Bom.create({"product_tmpl_id": template.id, "product_id": variant_2.id})
+        ours = made | kit | no_bom | template.product_variant_ids
+        domain = [("id", "in", ours.ids), ("jin_manufacturable", "=", True)]
+        for user in self.free_user | self.user_a:
+            self.assertEqual(
+                Product.with_user(user).search(domain), made | variant_2, user.login
+            )
+        self.assertTrue(made.with_user(self.free_user).jin_manufacturable)
+        self.assertTrue(variant_2.with_user(self.free_user).jin_manufacturable)
+        for product in kit | no_bom | variant_1:
+            self.assertFalse(
+                product.with_user(self.free_user).jin_manufacturable, product.name
+            )
 
     def test_restricted_user_new_manufacturing_order_starts_empty(self):
         values = self._form("mrp.production", self.user_a).default_get(
