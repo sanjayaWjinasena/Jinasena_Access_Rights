@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <!-- Inventory roles: Viewer / Operator / Administrator.
+
+       On production Odoo's Inventory / User was made read-only by hand (2025-05 and 2025-06),
+       so everyone doing stock work had to be Inventory / Administrator. The three roles are
+       in code here, so an upgrade of stock (which resets Odoo's own access rules, and then
+       upgrades this module too) cannot undo them:
+       * Viewer (Odoo's stock.group_stock_user, renamed): reads stock documents.
+       * Operator (new): Odoo's standard Inventory / User rights - transfers, moves, stock
+         levels, scrap, lots, repair orders, returns, backorders, ...
+       * Administrator (stock.group_stock_manager): configuration; includes Operator. -->
+  <record id="stock.group_stock_user" model="res.groups">
+    <field name="name">Viewer</field>
+    <field name="comment">Reads stock documents (transfers, moves, stock levels, repair orders, ...) but cannot change them. Operator does the stock work.</field>
+  </record>
+
+  <record id="group_stock_operator" model="res.groups">
+    <field name="name">Operator</field>
+    <field name="category_id" ref="base.module_category_inventory_inventory"/>
+    <field name="implied_ids" eval="[Command.link(ref('stock.group_stock_user'))]"/>
+    <field name="comment">Does the stock work: transfers, stock moves, stock levels, scrap, lots / serial numbers, returns, backorders, repair orders, replenishment (Odoo's standard Inventory / User rights).</field>
+  </record>
+
+  <record id="stock.group_stock_manager" model="res.groups">
+    <field name="implied_ids" eval="[Command.link(ref('group_stock_operator'))]"/>
+  </record>
+
+  <!-- Odoo's own access rules of Inventory / User (now Viewer), kept read-only as on
+       production. The rights they had are given to Operator in ir.model.access.csv. -->
+  <record id="stock.access_stock_picking_user" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_move_user" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_move_line_user" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_quant_user" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_quant_package_stock_user" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_package_level_stock_user" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_package_destination" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_lot_user" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_scrap_user" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_backorder_confirmation" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_backorder_confirmation_line" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_return_picking" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_return_picking_line" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_change_product_qty" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_lot_label_layout_user" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_picking_label_type_user" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_product_replenish" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_replenish_option" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_orderpoint_snooze" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_scheduler_compute" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_assign_serial" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_quantity_history" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_rules_report" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_track_confirmation" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_track_line" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_traceability_report" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_warn_insufficient_qty_scrap" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="repair.access_repair_user" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="repair.access_repair_tag_user" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="repair.access_stock_warn_insufficient_qty_repair" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="repair.access_repair_warn_uncomplete_move" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="sale_stock.access_sale_order_stock_worker" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="sale_stock.access_sale_order_line_stock_worker" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="product_expiry.access_expiry_picking_confirmation" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock_sms.access_confirm_stock_sms" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock_delivery.access_choose_delivery_carrier_stock_user" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock_delivery.access_choose_delivery_package" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="quality.access_quality_check_stock_user" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock_barcode.access_stock_barcode_cancel_operation" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="industry_fsm_stock.write_access_fsm_stock_tracking" model="ir.model.access">
+    <field name="perm_read" eval="False"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="industry_fsm_stock.write_access_fsm_stock_tracking_line" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+
+  <!-- Every internal user: procurement groups read-only, product moves hidden, as on
+       production. Operator, Sales / User and Manufacturing / User create procurement
+       groups (confirming sales and manufacturing orders) - ir.model.access.csv. -->
+  <record id="stock.access_procurement_group" model="ir.model.access">
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="stock.access_stock_move_line_all" model="ir.model.access">
+    <field name="perm_read" eval="False"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+</odoo>

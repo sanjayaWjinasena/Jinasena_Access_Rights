@@ -2,6 +2,8 @@
 
 from odoo import api, fields, models
 
+from .group_info import FIELD_INFO
+
 APP_ADMIN_GROUP = "base.group_system"
 LOCATION_GROUP = "Jinasena_Access_Rights.group_location_restricted"
 
@@ -32,14 +34,18 @@ class ResUsers(models.Model):
         "location_id",
         string="Assigned Locations",
         groups="base.group_erp_manager",
-        help="Stock locations this user is assigned to (Users (Stock Location) on the "
-        "location). With 'Restricted to Assigned Locations' the user only sees these "
-        "locations, their sub-locations and their stock data.",
+        help="Stock locations this user is assigned to (the same list as Users (Stock "
+        "Location) on each location). With 'Restricted to Assigned Locations' ticked, "
+        "the user only sees these locations and their sub-locations, with their stock "
+        "levels, transfers, moves, repair orders and repair tickets; a restricted user "
+        "with no location sees no stock location. Users of a warehouse (assigned to "
+        "one of its locations) may act on its Internal Transfer Requests. The tick "
+        "limits where the user works, whatever their role (Inventory or Settings "
+        "administrators included); users not ticked see everything.",
     )
     jin_location_restricted = fields.Boolean(
         compute="_compute_jin_location_access",
-        help="Ticked 'Restricted to Assigned Locations' and neither an Inventory "
-        "Administrator nor a Settings administrator.",
+        help="Ticked 'Restricted to Assigned Locations' (whatever the user's role).",
     )
     jin_allowed_location_ids = fields.Many2many(
         "stock.location", compute="_compute_jin_location_access"
@@ -48,14 +54,17 @@ class ResUsers(models.Model):
         "stock.warehouse", compute="_compute_jin_location_access"
     )
 
-    def _jin_is_location_admin(self):
-        """Inventory Administrators and Settings administrators: never restricted."""
+    def _jin_location_unrestricted(self):
+        """Not limited to assigned locations: not ticked "Restricted to Assigned
+        Locations", or the superuser (OdooBot). The tick is about *where* the user
+        works and applies whatever their role: Odoo's groups (Inventory / Settings
+        Administrator, ...) decide *what* they may do."""
         self.ensure_one()
-        return (
-            self._is_superuser()
-            or self.has_group("stock.group_stock_manager")
-            or self.has_group(APP_ADMIN_GROUP)
-        )
+        return self._is_superuser() or not self.has_group(LOCATION_GROUP)
+
+    def _jin_is_location_admin(self):
+        """Old name of _jin_location_unrestricted (kept for callers of that name)."""
+        return self._jin_location_unrestricted()
 
     def _jin_assigned_locations(self):
         """(location ids, warehouse ids) assigned to this user: the locations whose
@@ -84,11 +93,7 @@ class ResUsers(models.Model):
         """Used by the record rules of security/location_rules.xml."""
         Location = self.env["stock.location"]
         for user in self:
-            restricted = (
-                bool(user.id)
-                and user.has_group(LOCATION_GROUP)
-                and not user._jin_is_location_admin()
-            )
+            restricted = bool(user.id) and not user._jin_location_unrestricted()
             location_ids, warehouse_ids = (
                 user._jin_assigned_locations() if restricted else ([], [])
             )
@@ -118,3 +123,73 @@ class ResUsers(models.Model):
         if user._jin_sees_all_apps():
             return None
         return set(user.jin_app_ids.ids)
+
+    # ---- (i) on the Access Rights tab: what each access right gives, in plain text
+    @api.model
+    def _get_view_field_attributes(self):
+        return super()._get_view_field_attributes() + ["jin_info"]
+
+    @api.model
+    def fields_get(self, allfields=None, attributes=None):
+        res = super().fields_get(allfields, attributes=attributes)
+        if attributes and "jin_info" not in attributes:
+            return res
+        info = self.env["res.groups"].sudo()._jin_group_info()
+        for name, description in res.items():
+            if name.startswith("in_group_"):
+                text = info.get(int(name[9:]))
+            elif name.startswith("sel_groups_"):
+                # one paragraph per choice, in the dropdown's order
+                choices = description.get("selection") or [
+                    (int(gid), "") for gid in name[11:].split("_")
+                ]
+                groups = self.env["res.groups"].sudo()
+                text = "\n\n".join(
+                    f"{label or groups.browse(gid).name}: {info[gid]}"
+                    for gid, label in choices
+                    if gid in info
+                )
+            else:
+                text = FIELD_INFO.get(name)
+            if text:
+                description["jin_info"] = text
+        return res
+
+    @api.model
+    def _get_view(self, view_id=None, view_type="form", **options):
+        arch, view = super()._get_view(view_id, view_type, **options)
+        if view_type == "form":
+            self._jin_place_locations_access(arch)
+        return arch, view
+
+    @api.model
+    def _jin_place_locations_access(self, arch):
+        """Put Assigned Locations right under the "Restricted to Assigned Locations"
+        tick, in the Jinasena Access Rights section of the Access Rights tab.
+
+        The tick is a field of the group list Odoo generates (in_group_<group id>),
+        which a view cannot target by name, so the block that
+        views/res_users_views.xml adds at the end of the tab is moved here, after the
+        last group of that section. When the tick is not in this form, the block
+        stays where the view put it."""
+        block = arch.find(".//group[@name='jin_locations_access']")
+        group = self.env.ref(LOCATION_GROUP, raise_if_not_found=False)
+        if block is None or not group:
+            return
+        # the visible tick: Odoo also adds a hidden copy of every group field at the
+        # top of the generated view (so defaults are saved on create)
+        tick = next(
+            (
+                f
+                for f in arch.iterfind(f".//field[@name='in_group_{group.id}']")
+                if f.getparent().tag == "group" and f.get("invisible") != "1"
+            ),
+            None,
+        )
+        if tick is None:
+            return
+        anchor = tick.getparent()
+        while anchor.getnext() is not None and anchor.getnext().tag == "group":
+            anchor = anchor.getnext()
+        block.attrib.pop("string", None)  # inside the section: no heading of its own
+        anchor.addnext(block)

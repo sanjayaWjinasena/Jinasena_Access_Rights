@@ -22,7 +22,7 @@ class TestLocationAccess(TransactionCase):
         Quant._update_available_quantity(cls.product, cls.wh_b.lot_stock_id, 7)
 
         restricted = cls.env.ref("Jinasena_Access_Rights.group_location_restricted")
-        stock_user = cls.env.ref("stock.group_stock_user")
+        stock_user = cls.env.ref("Jinasena_Access_Rights.group_stock_operator")
         Users = cls.env["res.users"].with_context(no_reset_password=True)
 
         def user(login, groups):
@@ -81,11 +81,15 @@ class TestLocationAccess(TransactionCase):
         self.assertTrue(self.user_none.jin_location_restricted)
         self.assertFalse(self._internal(self.user_none))
 
-    def test_not_ticked_and_managers_are_not_restricted(self):
+    def test_the_tick_decides_not_the_role(self):
+        # not ticked: everything
         self.assertFalse(self.free_user.jin_location_restricted)
-        self.assertFalse(self.manager.jin_location_restricted)
         self.assertIn(self.wh_b.lot_stock_id, self._internal(self.free_user))
-        self.assertIn(self.wh_b.lot_stock_id, self._internal(self.manager))
+        # an Inventory Administrator who is ticked is limited like anyone else
+        self.assertTrue(self.manager.jin_location_restricted)
+        seen = self._internal(self.manager)
+        self.assertIn(self.wh_a.lot_stock_id, seen)
+        self.assertNotIn(self.wh_b.lot_stock_id, seen)
 
     def test_stock_levels_and_warehouses_follow_the_locations(self):
         quants = (
@@ -133,3 +137,20 @@ class TestLocationAccess(TransactionCase):
         # from the location side as well (Users (Stock Location))
         self.wh_a.lot_stock_id.write({"users_stock_location": [(4, self.user_none.id)]})
         self.assertIn(self.wh_a.lot_stock_id, self._internal(self.user_none))
+
+    def test_assigned_locations_under_the_tick(self):
+        """The user form shows Assigned Locations in the Jinasena Access Rights section,
+        right after the "Restricted to Assigned Locations" tick's section."""
+        group = self.env.ref("Jinasena_Access_Rights.group_location_restricted")
+        arch, _view = self.env["res.users"]._get_view(
+            self.env.ref("base.view_users_form").id, "form"
+        )
+        tick = arch.find(f".//field[@name='in_group_{group.id}']")
+        block = arch.find(".//group[@name='jin_locations_access']")
+        self.assertIsNotNone(block)
+        if tick is None:  # no generated group list in this database
+            return
+        node = tick.getparent()
+        while node is not None and node is not block and node.tag == "group":
+            node = node.getnext()
+        self.assertIs(node, block)

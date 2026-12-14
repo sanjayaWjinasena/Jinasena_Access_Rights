@@ -17,13 +17,22 @@ non-internal locations (vendors, customers, transit / Intransit, virtual) are al
 accepted. A warehouse of those locations. An operation type of those warehouses (or one
 without warehouse).
 
-Cross-warehouse moves go only through Internal Transfer Requests (their transfers are
-created as OdooBot and are not checked). Code running as superuser / sudo is never
-checked. The fields are listed in RULES; a model or field not installed is skipped.
+Only what the user enters is checked: a document saved from its form (web_save, with
+the defaults / onchanges of that form) or imported (load). Documents that code creates
+or changes - from a supporting document (a repair ticket's transfers, an automation
+filling the supplying warehouse, ...) - are not checked: the user may record those
+whatever the warehouse. The form flag (POLICY_CTX) names the one model being saved,
+so records that code creates on the way are not checked either. Code running as
+superuser / sudo is never checked. Cross-warehouse moves are requested through Internal
+Transfer Requests. The fields are listed in RULES; a model or field not installed is
+skipped.
 """
 
 from odoo import _, api, models
 from odoo.exceptions import ValidationError
+
+# context key set by the form save / onchange / import: the model the user is entering
+POLICY_CTX = "jin_location_policy_model"
 
 # model -> ((field, kind, picking type code for the default), ...)
 #   kind: "location" | "warehouse" | "picking_type"
@@ -51,7 +60,9 @@ RULES = {
     "repair.order": (
         ("picking_type_id", "picking_type", "repair_operation"),
         ("location_id", "location", None),
+        ("recycle_location_id", "location", None),
     ),
+    "mrp.production.schedule": (("warehouse_id", "warehouse", None),),
     # requesting / receiving
     "jin.transfer.order": (("location_dest_id", "location", None),),
     "stock.return.picking": (("location_id", "location", None),),
@@ -87,9 +98,10 @@ class Base(models.AbstractModel):
         return tuple(r for r in rules if r[0] in self._fields)
 
     def _jin_policy_scope(self):
-        """(allowed location ids, allowed warehouse ids) when the policy applies to the
-        current user, else None."""
-        if self.env.su:
+        """(allowed location ids, allowed warehouse ids) when the policy applies: the
+        current user is entering this model in a form or an import and is restricted
+        to assigned locations. Else None."""
+        if self.env.su or self.env.context.get(POLICY_CTX) != self._name:
             return None
         user = self.env.user
         if not user.jin_location_restricted:
@@ -125,6 +137,24 @@ class Base(models.AbstractModel):
         if code:
             domain.append(("code", "=", code))
         return self.env["stock.picking.type"].sudo().search(domain, limit=1)
+
+    # -- entry points of the user: form (defaults, onchange, save) and import ----
+
+    def _jin_policy_entering(self):
+        """This recordset with the form flag set, when the model has rules."""
+        if not self._jin_policy_rules():
+            return self
+        return self.with_context(**{POLICY_CTX: self._name})
+
+    def onchange(self, *args, **kwargs):
+        return super(Base, self._jin_policy_entering()).onchange(*args, **kwargs)
+
+    def web_save(self, *args, **kwargs):
+        return super(Base, self._jin_policy_entering()).web_save(*args, **kwargs)
+
+    @api.model
+    def load(self, fields, data):
+        return super(Base, self._jin_policy_entering()).load(fields, data)
 
     # -- default / auto-correct / block ----------------------------------------
 
@@ -165,8 +195,8 @@ class Base(models.AbstractModel):
                     _(
                         "%(field)s: %(value)s is not one of your locations. You can "
                         "only send from or request to the locations assigned to you "
-                        "(Locations Access); stock moves between warehouses go "
-                        "through an Internal Transfer Request.",
+                        "(Locations Access); request stock from another warehouse "
+                        "with an Internal Transfer Request.",
                         field=record._fields[fname].get_description(self.env)["string"],
                         value=value.display_name,
                     )
@@ -175,14 +205,15 @@ class Base(models.AbstractModel):
     @api.model_create_multi
     def create(self, vals_list):
         records = super().create(vals_list)
-        if self._jin_policy_rules():
+        if self.env.context.get(POLICY_CTX) == self._name:
             given = set().union(*(v.keys() for v in vals_list)) if vals_list else set()
             records._jin_policy_enforce(given)
         return records
 
     def write(self, vals):
         res = super().write(vals)
-        rules = self._jin_policy_rules()
-        if rules and {r[0] for r in rules} & set(vals):
-            self._jin_policy_enforce(set(vals))
+        if self.env.context.get(POLICY_CTX) == self._name:
+            rules = self._jin_policy_rules()
+            if rules and {r[0] for r in rules} & set(vals):
+                self._jin_policy_enforce(set(vals))
         return res

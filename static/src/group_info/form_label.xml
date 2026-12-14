@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- (i) after the label of an access right on the user form; a click on it shows
+         the explanation and does not tick the box the label belongs to -->
+    <t t-inherit="web.FormLabel" t-inherit-mode="extension">
+        <xpath expr="//label" position="inside">
+            <i t-if="jinInfo"
+               class="fa fa-info-circle text-primary ms-1 o_jin_group_info"
+               role="img"
+               aria-label="What this access right gives"
+               data-tooltip-template="Jinasena_Access_Rights.GroupInfoTooltip"
+               t-att-data-tooltip-info="jinInfoTooltip"
+               data-tooltip-touch-tap-to-show="true"
+               t-on-click.prevent.stop="() => {}"/>
+        </xpath>
+    </t>
+
+    <t t-name="Jinasena_Access_Rights.GroupInfoTooltip">
+        <p class="o-tooltip--help mb-0" role="tooltip" style="white-space: pre-line; max-width: 420px;"><t t-esc="text"/></p>
+    </t>
+</templates>

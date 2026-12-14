@@ -19,8 +19,8 @@ Odoo's access-error dialog over a blank screen.
 
 Tick **Restricted to Assigned Locations** (Settings > Users > Access Rights > Jinasena
 Access Rights) on a user to limit them to the stock locations assigned to them:
-*Users (Stock Location)* on the location, or the **Locations Access** tab on the user
-form (the same list).
+*Users (Stock Location)* on the location, or **Assigned Locations** (section Locations
+Access, on the user's **Access Rights** tab right under that tick): the same list.
 
 | Restricted user sees | |
 |---|---|
@@ -32,13 +32,56 @@ form (the same list).
 | Repair tickets | Return Receipt Location is one of theirs, or not set yet |
 
 - No location assigned = no stock location at all.
-- Inventory Administrators and Settings administrators are never restricted, ticked or not.
+- The tick decides, whatever the user's role: it limits *where* the user works, Odoo's
+  groups (Inventory / Settings Administrator, ...) decide *what* they may do. An
+  Inventory Administrator who is ticked is limited to their locations; users not ticked
+  see everything. Only the superuser (OdooBot) is never limited.
+- The tick and Assigned Locations are in the Jinasena Access Rights section, which Odoo
+  shows in developer mode (like every checkbox section); Users (Stock Location) on the
+  location is always editable.
 - Changes (ticking, assigning a location) apply at once: the cached record rules are cleared.
 - Built as global record rules that only narrow for ticked users (`security/location_rules.xml`):
   Odoo ORs group rules, so a group rule could not restrict users who also have the broad
   stock / helpdesk group rules.
 - Server flows that run as administrator (Internal Transfer Requests, Fix-repair) are not
   affected.
+
+### Location policy (what a restricted user may save)
+
+Documents that send items take the sending location / warehouse from the user's
+assigned locations; documents that request or receive items take the requesting /
+receiving one (an Internal Transfer Request is for their own location, from any
+warehouse). Pre-filled on a new form, corrected when Odoo filled another warehouse,
+refused when the user picked one (`models/location_policy.py`, list in `RULES`).
+
+Only what the user enters is checked: a form save (`web_save`, with that form's
+defaults / onchanges) or an import (`load`). Documents that code creates or fills from a
+supporting document (a repair ticket's transfers, the supplying warehouse of a sales
+line, ...) are not checked.
+
+## Inventory roles
+
+Settings > Users > Access Rights > **Inventory** is a dropdown of three roles:
+
+| Role | What the user may do |
+|---|---|
+| Viewer | read transfers, moves, stock levels, lots, scrap, repair orders, ... - change nothing |
+| Operator | the stock work: Odoo's standard Inventory / User rights (transfers, moves, stock levels, scrap, lots, returns, backorders, repair orders, replenishment) |
+| Administrator | Inventory configuration; includes Operator |
+
+- **Why:** on production Odoo's Inventory / User was made read-only by hand (2025-05/06), so
+  everyone doing stock work had to be made Inventory Administrator.
+- **Viewer** is Odoo's `stock.group_stock_user`, renamed. Its access rules stay read-only as
+  production had them (`security/inventory_roles.xml`).
+- **Operator** (`group_stock_operator`) gets the rights those rules have in standard Odoo
+  (`security/ir.model.access.csv`).
+- **Procurement groups:** Operator, Sales / User and Manufacturing / User may create them, so
+  confirming a sales or manufacturing order no longer needs Inventory Administrator. Every
+  other internal user keeps read-only.
+- **Upgrades:** an upgrade of `stock` resets Odoo's own access rules, but it also upgrades
+  this module, which sets them again.
+- **Where, not what:** *Restricted to Assigned Locations* (above) still limits where any of
+  these roles works.
 
 ## Developer mode only for allowed users
 

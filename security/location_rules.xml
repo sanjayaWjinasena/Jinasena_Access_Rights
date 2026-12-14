@@ -34,11 +34,15 @@
     <field name="domain_force">[(1, '=', 1)] if not user.jin_location_restricted else ['|', ('warehouse_id', '=', False), ('warehouse_id', 'in', user.jin_allowed_warehouse_ids.ids)]</field>
   </record>
 
-  <!-- stock levels: their locations, plus transit stock (Intransit) of their warehouses -->
+  <!-- stock levels: their locations, plus transit stock (Intransit) of their warehouses
+       and of transit locations of no warehouse (the company's Inter-warehouse transit
+       of warehouse-to-warehouse resupply). Validating a receipt from such a transit
+       reads its stock with the user's rights (Odoo's quants cache): hidden, it looked
+       empty and the receipt would go negative. -->
   <record id="rule_location_restricted_quant" model="ir.rule">
     <field name="name">Jinasena: assigned locations only (stock levels)</field>
     <field name="model_id" ref="stock.model_stock_quant"/>
-    <field name="domain_force">[(1, '=', 1)] if not user.jin_location_restricted else ['|', ('location_id', 'in', user.jin_allowed_location_ids.ids), '&amp;', ('location_id.usage', '=', 'transit'), ('location_id.warehouse_id', 'in', user.jin_allowed_warehouse_ids.ids)]</field>
+    <field name="domain_force">[(1, '=', 1)] if not user.jin_location_restricted else ['|', ('location_id', 'in', user.jin_allowed_location_ids.ids), '&amp;', ('location_id.usage', '=', 'transit'), '|', ('location_id.warehouse_id', '=', False), ('location_id.warehouse_id', 'in', user.jin_allowed_warehouse_ids.ids)]</field>
   </record>
 
   <!-- transfers / moves / move lines: from or to one of their locations, or a transit

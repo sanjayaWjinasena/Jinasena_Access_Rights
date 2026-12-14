@@ -16,6 +16,6 @@
   <record id="group_location_restricted" model="res.groups">
     <field name="name">Restricted to Assigned Locations</field>
     <field name="category_id" ref="module_category_jinasena_access_rights"/>
-    <field name="comment">Sees only the stock locations assigned to the user (Users (Stock Location), or Assigned Locations on the user form) and their sub-locations: dropdowns, stock levels, transfers, moves, repair orders and repair tickets of other locations are hidden. No location assigned = no stock location at all. Inventory Administrators and Settings administrators are never restricted.</field>
+    <field name="comment">Sees only the stock locations assigned to the user (Users (Stock Location), or Assigned Locations on the user form) and their sub-locations: dropdowns, stock levels, transfers, moves, repair orders and repair tickets of other locations are hidden. No location assigned = no stock location at all. Applies whatever the user's role (Inventory or Settings administrators included): it limits where the user works, not what they may do.</field>
   </record>
 </odoo>
