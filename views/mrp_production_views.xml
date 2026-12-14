@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-  <!-- Product to build: for a user ticked "Restricted to Assigned Locations" only
-       products with a bill of materials of one of their warehouses (or without
-       operation type); everyone else gets Odoo's list (jin_manufacturable is True
-       for every product). Odoo's company and product-type conditions are kept. -->
+  <!-- Product to build: only products with an active "Manufacture this product"
+       bill of materials (kits excluded) in the user's companies. For a user ticked
+       "Restricted to Assigned Locations" the BoM must also be of one of their
+       warehouses (or without operation type). Odoo's company and product-type
+       conditions are kept. -->
   <record id="mrp_production_form_view_jin_product" model="ir.ui.view">
     <field name="name">mrp.production.form.jinasena.product</field>
     <field name="model">mrp.production</field>
