@@ -6,3 +6,4 @@ from . import location_policy
 from . import res_groups
 from . import mrp_production
 from . import product_product
+from . import helpdesk_ticket
