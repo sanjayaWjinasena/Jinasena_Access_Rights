@@ -73,11 +73,14 @@
     <field name="domain_force">[(1, '=', 1)] if not user.jin_location_restricted else ['|', ('location_id', 'in', user.jin_allowed_location_ids.ids), ('picking_type_id.warehouse_id', 'in', user.jin_allowed_warehouse_ids.ids)]</field>
   </record>
 
-  <!-- repair tickets: by Return Receipt Location; tickets without one stay visible
-       (non-repair tickets, and new tickets before a location is chosen) -->
+  <!-- repair tickets: the centre by Return Receipt Location (tickets without one stay
+       visible: non-repair tickets, and new tickets before a location is chosen); the
+       factory (the company's Factory Repair Location, user.jin_factory_company_ids)
+       sees Factory Repair tickets once they are sent to the factory: Send to Factory
+       stamps the Shipped Date, and any step after Sent to Factory counts too -->
   <record id="rule_location_restricted_helpdesk_ticket" model="ir.rule">
     <field name="name">Jinasena: assigned locations only (repair tickets)</field>
     <field name="model_id" ref="helpdesk.model_helpdesk_ticket"/>
-    <field name="domain_force">[(1, '=', 1)] if not user.jin_location_restricted else ['|', ('return_receipt_location', '=', False), ('return_receipt_location', 'in', user.jin_allowed_location_ids.ids)]</field>
+    <field name="domain_force">[(1, '=', 1)] if not user.jin_location_restricted else ['|', '|', ('return_receipt_location', '=', False), ('return_receipt_location', 'in', user.jin_allowed_location_ids.ids), '&amp;', '&amp;', ('job_location', '=', 'Factory Repair'), ('company_id', 'in', user.jin_factory_company_ids.ids), '|', ('s_shipped_date', '!=', False), ('repair_stage_state', 'not in', ['new', 'cancelled', 'other'])]</field>
   </record>
 </odoo>

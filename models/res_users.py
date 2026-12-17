@@ -53,6 +53,13 @@ class ResUsers(models.Model):
     jin_allowed_warehouse_ids = fields.Many2many(
         "stock.warehouse", compute="_compute_jin_location_access"
     )
+    jin_factory_company_ids = fields.Many2many(
+        "res.company",
+        compute="_compute_jin_location_access",
+        help="Companies whose Factory Repair Location (Settings > Fix Repair) is one "
+        "of this user's assigned locations: the user sees those companies' Factory "
+        "Repair tickets once they are sent to the factory.",
+    )
 
     def _jin_location_unrestricted(self):
         """Not limited to assigned locations: not ticked "Restricted to Assigned
@@ -89,9 +96,27 @@ class ResUsers(models.Model):
         rows = self.env.cr.fetchall()
         return [r[0] for r in rows], sorted({r[1] for r in rows if r[1]})
 
+    @api.model
+    def _jin_factory_repair_locations(self):
+        """{company id: Factory Repair Location id} from the Fix-repair setting
+        (ir.config_parameter fix_repair.factory_repair_location.<company id>)."""
+        prefix = "fix_repair.factory_repair_location."
+        params = (
+            self.env["ir.config_parameter"]
+            .sudo()
+            .search_read([("key", "=like", prefix + "%")], ["key", "value"])
+        )
+        result = {}
+        for param in params:
+            company, location = param["key"][len(prefix) :], param["value"]
+            if company.isdigit() and (location or "").isdigit():
+                result[int(company)] = int(location)
+        return result
+
     def _compute_jin_location_access(self):
         """Used by the record rules of security/location_rules.xml."""
         Location = self.env["stock.location"]
+        factories = None
         for user in self:
             restricted = bool(user.id) and not user._jin_location_unrestricted()
             location_ids, warehouse_ids = (
@@ -102,6 +127,13 @@ class ResUsers(models.Model):
             user.jin_allowed_warehouse_ids = self.env["stock.warehouse"].browse(
                 warehouse_ids
             )
+            company_ids = []
+            if location_ids:
+                if factories is None:
+                    factories = self._jin_factory_repair_locations()
+                own = set(location_ids)
+                company_ids = [c for c, loc in factories.items() if loc in own]
+            user.jin_factory_company_ids = self.env["res.company"].browse(company_ids)
 
     def write(self, vals):
         res = super().write(vals)

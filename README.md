@@ -29,7 +29,7 @@ Access, on the user's **Access Rights** tab right under that tick): the same lis
 | Stock levels | their locations, plus transit stock of their warehouses |
 | Transfers, stock moves, moves history | from or to one of their locations, or a transit leg of their warehouse (Internal Transfer Request) |
 | Repair orders | location or operation type in their locations / warehouses |
-| Repair tickets | Return Receipt Location is one of theirs, or not set yet |
+| Repair tickets | Return Receipt Location is one of theirs, or not set yet; Factory Repair tickets of a company whose Factory Repair Location is theirs, once sent to the factory |
 
 - No location assigned = no stock location at all.
 - The tick decides, whatever the user's role: it limits *where* the user works, Odoo's
@@ -45,6 +45,26 @@ Access, on the user's **Access Rights** tab right under that tick): the same lis
   stock / helpdesk group rules.
 - Server flows that run as administrator (Internal Transfer Requests, Fix-repair) are not
   affected.
+
+### Repair tickets: centre and factory steps
+
+A repair ticket has two sides: the **centre** (its Return Receipt Location, where the
+customer's item was received) and, for Factory Repair, the **factory** (the company's
+Factory Repair Location, Settings > Fix Repair). A restricted user
+
+| Button | may be clicked by |
+|---|---|
+| Send to Factory | users of the centre |
+| Received at Factory | users of the factory |
+| Send to Sales Centre | users of the factory |
+| Received at Sales Centre | users of the centre |
+
+- The other side does not see the button, and the server refuses it with a message
+  naming the centre / factory (also when run from the RR server actions)
+  (`models/helpdesk_ticket.py`).
+- The factory sees a Factory Repair ticket from Sent to Factory on (Shipped Date set, or
+  any later step); the centre sees it throughout.
+- Users not restricted to assigned locations may click every button.
 
 ### Location policy (what a restricted user may save)
 
